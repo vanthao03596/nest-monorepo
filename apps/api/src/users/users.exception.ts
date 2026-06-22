@@ -12,8 +12,31 @@ export const UserErrorCode = {
 
 export type UserErrorCode = (typeof UserErrorCode)[keyof typeof UserErrorCode];
 
+/**
+ * Base for every Users-domain error. Two reasons it exists:
+ *  - it lets the module's filter `@Catch(UsersException)` — scoping that filter
+ *    to this module without it knowing about (or catching) other domains' errors;
+ *  - it narrows `code` from the base `string` to this module's `UserErrorCode`,
+ *    so the filter can `switch` over the codes exhaustively.
+ *
+ * `declare` re-types the inherited property at the type level only. A normal
+ * field re-declaration would (under `useDefineForClassFields`) emit an
+ * initializer that runs after `super()` and reset `code` to `undefined`.
+ */
+export abstract class UsersException extends DomainException {
+  declare readonly code: UserErrorCode;
+
+  constructor(
+    code: UserErrorCode,
+    message: string,
+    context?: Record<string, unknown>,
+  ) {
+    super(code, message, context);
+  }
+}
+
 /** Raised when a user lookup by id finds nothing. Maps to 404 at the HTTP edge. */
-export class UserNotFound extends DomainException {
+export class UserNotFound extends UsersException {
   constructor(context: { id: string }) {
     super(
       UserErrorCode.USER_NOT_FOUND,
@@ -24,7 +47,7 @@ export class UserNotFound extends DomainException {
 }
 
 /** Raised when creating/updating a user collides on the unique email. Maps to 409. */
-export class EmailAlreadyInUse extends DomainException {
+export class EmailAlreadyInUse extends UsersException {
   constructor(context: { email: string }) {
     super(
       UserErrorCode.EMAIL_ALREADY_IN_USE,

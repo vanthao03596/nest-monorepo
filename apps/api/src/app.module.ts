@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
-import { DomainExceptionFilter } from './common/filters/domain-exception.filter';
 import { dataSourceOptions } from './config/data-source';
 import { UsersModule } from './users/users.module';
 
@@ -28,9 +27,9 @@ import { UsersModule } from './users/users.module';
     // Validate every @Body/@Query/@Param backed by a Zod DTO. Replaces
     // class-validator + class-transformer entirely.
     { provide: APP_PIPE, useClass: ZodValidationPipe },
-    // Translate DomainException -> HTTP. Scoped to DomainException via @Catch,
-    // so non-domain errors still fall through to Nest's built-in handler.
-    { provide: APP_FILTER, useClass: DomainExceptionFilter },
+    // DomainException -> HTTP mapping now lives per-module (e.g. UsersModule's
+    // UsersHttpExceptionFilter), so each module owns its own code -> status
+    // table and `common` stays a leaf. Nothing central to register here.
     // Authenticate every request (unless @Public) and attach user + tenant
     // context. Token parsing is stubbed for now — see JwtAuthGuard.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
