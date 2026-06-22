@@ -6,12 +6,16 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { CommonModule } from './common/common.module';
 import { dataSourceOptions } from './config/data-source';
 import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Global providers (e.g. the shared HTTP exception handler) usable by any
+    // module's filter without per-module re-provisioning.
+    CommonModule,
     TypeOrmModule.forRoot({
       ...dataSourceOptions,
       autoLoadEntities: true,

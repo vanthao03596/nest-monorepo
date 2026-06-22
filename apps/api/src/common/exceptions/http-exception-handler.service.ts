@@ -20,16 +20,23 @@ export class HttpExceptionHandlerService {
    * Sends `{ statusCode, code, message }` with the status the caller decided.
    * `context` is logged for diagnostics but never serialized — it may carry
    * internals (ids, emails) that must not reach the client.
+   *
+   * Log level is routed by status: client errors (< 500) are expected and not
+   * actionable, so they stay at `debug`; server errors (>= 500) signal a defect
+   * and log at `error` so they surface. This is the lightweight, status-driven
+   * stand-in for routing by severity.
    */
   handleError(
     exception: DomainException,
     response: Response,
     statusCode: number,
   ): void {
-    this.logger.debug(
-      `${exception.code}: ${exception.message}`,
-      exception.context,
-    );
+    const message = `${exception.code}: ${exception.message}`;
+    if (statusCode >= 500) {
+      this.logger.error(message, exception.context);
+    } else {
+      this.logger.debug(message, exception.context);
+    }
 
     response.status(statusCode).json({
       statusCode,
