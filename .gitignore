@@ -22,10 +22,12 @@ coverage
 .vercel
 
 # Build Outputs
-.next/
-out/
 build
 dist
+
+# Generated API contract + client (run `pnpm codegen` to regenerate)
+apps/api/openapi.json
+apps/web/api/
 
 
 # Debug
