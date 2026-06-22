@@ -1,4 +1,5 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { User } from '../users/entities/user.entity';
 
 // Load `.env` for the TypeORM CLI (migrations), which runs outside the Nest
@@ -16,7 +17,7 @@ export const dataSourceOptions: DataSourceOptions = {
   username: process.env.DB_USERNAME ?? 'postgres',
   password: process.env.DB_PASSWORD ?? 'postgres',
   database: process.env.DB_NAME ?? 'app',
-  entities: [User],
+  entities: [User, RefreshToken],
   migrations: ['dist/migrations/*.js'],
   // Schema is owned by migrations; never auto-sync in a checked-in config.
   synchronize: false,

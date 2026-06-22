@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { JwtAuthGuard } from './auth/jwt-auth.guard';
+import { AuthModule } from './auth/auth.module';
 import { CommonModule } from './common/common.module';
 import { dataSourceOptions } from './config/data-source';
 import { UsersModule } from './users/users.module';
@@ -24,6 +24,9 @@ import { UsersModule } from './users/users.module';
       synchronize: process.env.DB_SYNCHRONIZE === 'true',
     }),
     UsersModule,
+    // Registers the global JwtAuthGuard (APP_GUARD) and the auth routes. The
+    // guard authenticates every request unless a route is @Public().
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [
@@ -32,11 +35,9 @@ import { UsersModule } from './users/users.module';
     // class-validator + class-transformer entirely.
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     // DomainException -> HTTP mapping now lives per-module (e.g. UsersModule's
-    // UsersHttpExceptionFilter), so each module owns its own code -> status
-    // table and `common` stays a leaf. Nothing central to register here.
-    // Authenticate every request (unless @Public) and attach user + tenant
-    // context. Token parsing is stubbed for now — see JwtAuthGuard.
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // UsersHttpExceptionFilter, AuthModule's AuthHttpExceptionFilter), so each
+    // module owns its own code -> status table and `common` stays a leaf.
+    // The global auth guard is provided by AuthModule, not here.
   ],
 })
 export class AppModule {}

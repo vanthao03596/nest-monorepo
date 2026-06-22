@@ -32,6 +32,50 @@ export class UsersService {
     }
   }
 
+  /**
+   * Creates a user with a pre-computed password hash. Separate from `create`
+   * because the public `CreateUser` contract intentionally has no password
+   * field — credential handling lives in the auth module, which hashes the
+   * plaintext and calls this. Returns the entity (auth needs the id to mint
+   * tokens); the same unique-email guard as `create` applies.
+   */
+  async createWithPassword(input: {
+    email: string;
+    name: string;
+    passwordHash: string;
+  }): Promise<User> {
+    const user = this.users.create(input);
+    try {
+      return await this.users.save(user);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error as { code?: string }).code === '23505'
+      ) {
+        throw new EmailAlreadyInUse({ email: input.email });
+      }
+      throw error;
+    }
+  }
+
+  /** Lightweight existence/identity lookup by email (no password loaded). */
+  findByEmail(email: string): Promise<User | null> {
+    return this.users.findOneBy({ email });
+  }
+
+  /**
+   * Loads a user together with the normally-excluded `passwordHash`, for
+   * credential verification during login. `passwordHash` is `select: false`, so
+   * it must be opted back in explicitly here.
+   */
+  findByEmailWithPassword(email: string): Promise<User | null> {
+    return this.users
+      .createQueryBuilder('user')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   async findAll(): Promise<UserResponse[]> {
     // TODO(multi-tenant): once requests carry tenant context (JwtAuthGuard sets
     // request.tenantId, exposed via @TenantId()), scope reads/writes by tenant
@@ -65,8 +109,12 @@ export class UsersService {
     }
   }
 
-  /** Maps an entity to the shared `User` response shape (ISO timestamps, no internals). */
-  private toResponse(user: User): UserResponse {
+  /**
+   * Maps an entity to the shared `User` response shape (ISO timestamps, no
+   * internals). Public because the auth module reuses it as the canonical
+   * entity -> public-user projection; it never reads `passwordHash`.
+   */
+  toResponse(user: User): UserResponse {
     return {
       id: user.id,
       email: user.email,
